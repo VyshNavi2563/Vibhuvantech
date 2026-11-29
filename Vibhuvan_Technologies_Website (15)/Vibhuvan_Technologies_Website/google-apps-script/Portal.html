@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{--navy:#071329;--panel:#0d2039;--gold:#ddb45f;--gold2:#f2d48e;--text:#f5f3ed;--muted:#aab6c6}
+    *{box-sizing:border-box}body{margin:0;padding:18px;background:var(--navy);color:var(--text);font-family:Arial,sans-serif;font-size:13px}
+    .tabs{display:flex;border-bottom:1px solid rgba(221,180,95,.25);margin-bottom:20px}
+    .tab{flex:1;padding:13px;border:0;background:transparent;color:#9eacbd;font-weight:bold;cursor:pointer;border-bottom:2px solid transparent}
+    .tab.active{color:var(--gold2);border-color:var(--gold)}
+    h2{font-size:22px;margin:0 0 6px;letter-spacing:-.5px} .sub{color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 20px}
+    label{display:block;color:#cbd3df;font-size:11px;margin:13px 0 6px}
+    input,select{width:100%;padding:12px;border:1px solid rgba(255,255,255,.13);background:#102744;color:#f4f5f7;border-radius:3px;outline:none;font-size:12px}
+    input:focus,select:focus{border-color:var(--gold)}select option{background:#102744}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .consent{display:flex;align-items:flex-start;gap:8px;color:#98a7ba;font-size:10px;line-height:1.5;margin:15px 0}
+    .consent input{width:auto;margin:1px 0 0;accent-color:var(--gold)}
+    button.submit{width:100%;margin-top:12px;padding:13px;background:linear-gradient(110deg,#f1d28a,#c28b38);color:#071329;border:0;border-radius:3px;font-weight:bold;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}.message{min-height:35px;margin-top:12px;padding:9px;border-radius:3px;font-size:11px;line-height:1.5;display:none}
+    .message.ok{display:block;background:#123528;color:#b9f0d2;border:1px solid #276449}.message.err{display:block;background:#3a2024;color:#ffd1d1;border:1px solid #79434a}
+    .hidden{display:none}.privacy{color:#71839a;font-size:9px;line-height:1.5;margin-top:14px}
+    @media(max-width:440px){.row{grid-template-columns:1fr;gap:0}body{padding:14px}}
+  </style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="signupTab" type="button" onclick="showTab('signup')">CREATE ACCOUNT</button>
+    <button class="tab" id="loginTab" type="button" onclick="showTab('login')">LOGIN</button>
+  </div>
+  <section id="signupPanel">
+    <h2>Create your account</h2>
+    <p class="sub">Register your details to connect with Vibhuvan Technologies.</p>
+    <form id="signupForm">
+      <label for="name">Full name *</label><input id="name" name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Enter your full name">
+      <label for="email">Email address *</label><input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="mobile">Mobile number *</label><input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel" required pattern="[0-9+() -]{10,20}" placeholder="+91 9876543210">
+      <label for="category">Candidate category *</label>
+      <select id="category" name="category" required><option value="">Select your category</option><option>Student</option><option>Professional</option><option>Job Seeker</option><option>Other</option></select>
+      <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>I agree that Vibhuvan Technologies may use these details to manage my registration and contact me about relevant services. I have read the privacy notice.</span></label>
+      <button class="submit" id="signupButton" type="submit">CREATE ACCOUNT →</button>
+      <div class="message" id="signupMessage" role="status"></div>
+    </form>
+  </section>
+  <section id="loginPanel" class="hidden">
+    <h2>Welcome back</h2>
+    <p class="sub">Enter the email address and mobile number used during registration.</p>
+    <form id="loginForm">
+      <label for="loginEmail">Email address *</label><input id="loginEmail" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="loginMobile">Mobile number *</label><input id="loginMobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel" required placeholder="+91 9876543210">
+      <button class="submit" id="loginButton" type="submit">CHECK MY ACCOUNT →</button>
+      <div class="message" id="loginMessage" role="status"></div>
+    </form>
+    <p class="privacy">Security note: this first version checks whether the email and mobile number match a registration record. It does not verify ownership with an OTP and must not be used to access private data. Add email/SMS OTP authentication before enabling secure member accounts.</p>
+  </section>
+  <p class="privacy">Your information is submitted to the Vibhuvan Technologies registration spreadsheet. Only authorised administrators should have access to that sheet.</p>
+<script>
+  function showTab(tab){
+    document.getElementById('signupPanel').classList.toggle('hidden',tab!=='signup');
+    document.getElementById('loginPanel').classList.toggle('hidden',tab!=='login');
+    document.getElementById('signupTab').classList.toggle('active',tab==='signup');
+    document.getElementById('loginTab').classList.toggle('active',tab==='login');
+  }
+  function showMessage(id,text,ok){
+    const el=document.getElementById(id);el.textContent=text;el.className='message '+(ok?'ok':'err');
+  }
+  function setBusy(button,busy,label){
+    button.disabled=busy;button.textContent=busy?'PLEASE WAIT…':label;
+  }
+  document.getElementById('signupForm').addEventListener('submit',function(e){
+    e.preventDefault();const form=this;const button=document.getElementById('signupButton');
+    if(!form.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form).entries());setBusy(button,true,'CREATE ACCOUNT →');
+    google.script.run.withSuccessHandler(result=>{
+      setBusy(button,false,'CREATE ACCOUNT →');
+      showMessage('signupMessage',result.message+(result.registrationId?' Registration ID: '+result.registrationId:''),result.ok);
+      if(result.ok)form.reset();
+    }).withFailureHandler(error=>{
+      setBusy(button,false,'CREATE ACCOUNT →');showMessage('signupMessage',error.message||'Unable to register. Please try again.',false);
+    }).registerMember(data);
+  });
+  document.getElementById('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();const form=this;const button=document.getElementById('loginButton');
+    if(!form.reportValidity())return;
+    const data=Object.fromEntries(new FormData(form).entries());setBusy(button,true,'CHECK MY ACCOUNT →');
+    google.script.run.withSuccessHandler(result=>{
+      setBusy(button,false,'CHECK MY ACCOUNT →');
+      showMessage('loginMessage',result.ok?result.message+' Welcome, '+result.name+' ('+result.category+').':result.message,result.ok);
+    }).withFailureHandler(error=>{
+      setBusy(button,false,'CHECK MY ACCOUNT →');showMessage('loginMessage',error.message||'Unable to check account.',false);
+    }).lookupMember(data);
+  });
+</script>
+</body>
+</html>
